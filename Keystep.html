@@ -1,0 +1,943 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Keystep</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* Layout concept: one centered column. A top bar with Learn and Practice tabs, then either a lesson map grouped by level or a focused typing stage with a finger-guide keyboard under the text. */
+:root{
+  --bg:#202328; --surface:#272a30; --surface-2:#30343b; --line:#3b4048;
+  --fg:#dfe3e9; --muted:#8a92a0; --pending:#7a828f;
+  --accent:#f3c14b; --accent-fill:#f3c14b; --accent-ink:#1f1a0c; --accent-soft:rgba(243,193,75,.14);
+  --bad:#ef6b63; --bad-soft:rgba(239,107,99,.18); --good:#6fcf97;
+  --fp:#b88ae0; --fr:#6fa8ea; --fm:#5dc8a2; --fi:#e8a55c; --ft:#8a92a0;
+  --f-display:'Space Grotesk',system-ui,sans-serif;
+  --f-body:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --f-mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:dark;
+}
+@media (prefers-color-scheme: light){
+  :root:not([data-theme="dark"]){
+    --bg:#f2f4f7; --surface:#ffffff; --surface-2:#e8ecf1; --line:#d3d9e1;
+    --fg:#232830; --muted:#5f6977; --pending:#858e9b;
+    --accent:#8f6200; --accent-fill:#f3c14b; --accent-ink:#231c08; --accent-soft:rgba(143,98,0,.12);
+    --bad:#c8362d; --bad-soft:rgba(200,54,45,.12); --good:#1f9a5a;
+    --fp:#8d4fc0; --fr:#2f74c8; --fm:#1f9a73; --fi:#c8761a; --ft:#6a7482;
+    color-scheme:light;
+  }
+}
+:root[data-theme="light"]{
+  --bg:#f2f4f7; --surface:#ffffff; --surface-2:#e8ecf1; --line:#d3d9e1;
+  --fg:#232830; --muted:#5f6977; --pending:#858e9b;
+  --accent:#8f6200; --accent-fill:#f3c14b; --accent-ink:#231c08; --accent-soft:rgba(143,98,0,.12);
+  --bad:#c8362d; --bad-soft:rgba(200,54,45,.12); --good:#1f9a5a;
+  --fp:#8d4fc0; --fr:#2f74c8; --fm:#1f9a73; --fi:#c8761a; --ft:#6a7482;
+  color-scheme:light;
+}
+
+*,*::before,*::after{box-sizing:border-box}
+body{
+  background:var(--bg); color:var(--fg); font-family:var(--f-body); font-size:15px; line-height:1.55;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-block:0 48px;
+}
+.wrap{max-width:1040px;margin:0 auto}
+button{font:inherit;color:inherit;cursor:pointer}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+[hidden]{display:none!important}
+
+/* top bar */
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px 24px;flex-wrap:wrap;padding-block:20px 8px}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--f-display);font-weight:700;font-size:25px;letter-spacing:-.02em;text-decoration:none}
+.brand svg{width:34px;height:34px;display:block;color:var(--accent)}
+.tabs{display:flex;gap:4px}
+.tab{padding:8px 14px;border-radius:8px;color:var(--muted);font-family:var(--f-mono);font-size:14px;text-decoration:none}
+.tab:hover{color:var(--fg)}
+.tab[aria-current="page"]{color:var(--accent);background:var(--accent-soft)}
+
+/* learn view */
+.hero{padding-block:20px 4px}
+.hero h1{font-family:var(--f-display);font-size:clamp(28px,5vw,42px);line-height:1.1;margin:0 0 8px;letter-spacing:-.025em;text-wrap:balance}
+.hero p{margin:0;color:var(--muted);max-width:62ch}
+.strip{display:flex;align-items:center;gap:16px;margin-block:20px 4px;flex-wrap:wrap}
+.strip .bar{flex:1 1 200px;height:8px;border-radius:99px;background:var(--surface-2);overflow:hidden}
+.strip .bar i{display:block;height:100%;background:var(--accent-fill);border-radius:99px}
+.strip .txt{font-family:var(--f-mono);font-size:13px;color:var(--muted)}
+.guide{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px 28px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 20px;margin-block:20px 0}
+.guide h3{margin:0 0 2px;font-size:13px;font-family:var(--f-mono);font-weight:500;color:var(--accent);text-transform:uppercase;letter-spacing:.08em}
+.guide p{margin:0;color:var(--muted);font-size:14px}
+.stage-h{font-family:var(--f-display);font-size:21px;margin:36px 0 2px;letter-spacing:-.01em}
+.stage-b{margin:0 0 14px;color:var(--muted)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.card{display:flex;flex-direction:column;gap:8px;min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;text-decoration:none;transition:border-color .15s,transform .15s}
+.card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.card.next{border-color:var(--accent);background:linear-gradient(0deg,var(--accent-soft),var(--accent-soft)),var(--surface)}
+.card .row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.card .num{font-family:var(--f-mono);font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.stars{font-size:15px;letter-spacing:2px;color:var(--accent)}
+.stars .off{color:var(--line)}
+.card h3{margin:0;font-family:var(--f-display);font-size:18px;letter-spacing:-.01em}
+.card .keys{font-family:var(--f-mono);font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.card .goal{font-size:13px;color:var(--muted);margin-top:auto}
+.tag{align-self:flex-start;font-family:var(--f-mono);font-size:11px;text-transform:uppercase;letter-spacing:.08em;background:var(--accent-fill);color:var(--accent-ink);padding:2px 8px;border-radius:99px;font-weight:700}
+
+/* test view head */
+.back{display:inline-block;font-family:var(--f-mono);font-size:13px;color:var(--muted);text-decoration:none;margin-block:10px 4px}
+.back:hover{color:var(--accent)}
+.lhead h1{font-family:var(--f-display);font-size:clamp(24px,4vw,34px);margin:4px 0 6px;letter-spacing:-.02em;text-wrap:balance}
+.lhead p{margin:0 0 10px;color:var(--muted);max-width:72ch}
+.pills{display:flex;gap:8px;flex-wrap:wrap}
+.pill{font-family:var(--f-mono);font-size:12px;padding:4px 10px;border-radius:99px;background:var(--surface);border:1px solid var(--line);color:var(--muted)}
+.optbar{display:flex;justify-content:center;flex-wrap:wrap;gap:10px 14px;margin-block:18px 6px}
+.grp{display:flex;gap:2px;background:var(--surface);border-radius:10px;padding:4px 6px}
+.opt{background:none;border:0;color:var(--muted);font-family:var(--f-mono);font-size:14px;padding:7px 12px;border-radius:8px}
+.opt:hover{color:var(--fg)}
+.opt[aria-pressed="true"]{color:var(--accent)}
+
+.stats{display:flex;gap:12px 32px;flex-wrap:wrap;margin-block:26px 6px;font-family:var(--f-mono)}
+.stat{display:flex;flex-direction:column}
+.stat .v{font-size:32px;line-height:1.1;color:var(--accent);font-variant-numeric:tabular-nums;min-width:3ch}
+.stat .l{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em}
+.stats.idle .v{color:var(--muted)}
+
+.typing{position:relative;margin-block:10px 14px;--fs:clamp(20px,3.1vw,28px);--lh:calc(var(--fs)*1.9)}
+.viewport{overflow:hidden;height:calc(var(--lh)*3);transition:filter .15s,opacity .15s}
+.text{position:relative;font-family:var(--f-mono);font-size:var(--fs);line-height:var(--lh);transition:transform .16s ease;font-weight:500}
+.word{display:inline-block;white-space:pre}
+.ch{color:var(--pending);border-radius:3px}
+.ch.ok{color:var(--fg)}
+.ch.bad{color:var(--bad);background:var(--bad-soft)}
+.caret{position:absolute;left:0;top:0;width:3px;border-radius:2px;background:var(--accent);transition:transform .09s ease;pointer-events:none;animation:blink 1.1s steps(1) infinite}
+.typing.going .caret{animation:none}
+@keyframes blink{50%{opacity:0}}
+.focus-note{position:absolute;inset:0;display:none;place-items:center;background:none;border:0;font-family:var(--f-mono);font-size:15px;color:var(--fg);z-index:2}
+.typing.blurred .viewport{filter:blur(5px);opacity:.45}
+.typing.blurred .focus-note{display:grid}
+.catcher{position:fixed;left:0;top:0;width:1px;height:1px;padding:0;border:0;opacity:0;pointer-events:none;font-size:16px}
+a,button,.card{touch-action:manipulation}
+.typing{-webkit-tap-highlight-color:transparent}
+.hintrow{display:flex;justify-content:space-between;align-items:center;gap:8px 16px;flex-wrap:wrap;color:var(--muted);font-size:13px;font-family:var(--f-mono)}
+.hintrow .grp{background:none;padding:0}
+
+/* keyboard */
+.kbwrap{margin-top:18px}
+.fingerhint{text-align:center;color:var(--muted);font-size:14px;min-height:1.6em;margin:0 0 10px}
+.fingerhint .k{display:inline-block;min-width:1.8em;padding:1px 8px;margin-right:6px;border-radius:6px;background:var(--accent-fill);color:var(--accent-ink);font-family:var(--f-mono);font-weight:700}
+.kb{display:grid;gap:6px;max-width:860px;margin-inline:auto}
+.kbrow{display:flex;gap:6px}
+.key{--fc:var(--ft);flex:var(--w,1) 1 0;min-width:0;height:clamp(34px,5vw,48px);display:grid;place-items:center;position:relative;border-radius:7px;font-family:var(--f-mono);font-size:clamp(10px,1.5vw,14px);color:var(--muted);background:color-mix(in srgb,var(--fc) 10%,var(--surface));border:1px solid var(--line);border-bottom:3px solid color-mix(in srgb,var(--fc) 65%,var(--line));user-select:none;transition:background .08s,transform .08s}
+.key.f-p{--fc:var(--fp)} .key.f-r{--fc:var(--fr)} .key.f-m{--fc:var(--fm)} .key.f-i{--fc:var(--fi)} .key.f-t{--fc:var(--ft)}
+.key.ghost{visibility:hidden}
+.key .sh{position:absolute;top:2px;left:5px;font-size:.78em;opacity:.7}
+.key.bump::after{content:"";position:absolute;bottom:4px;left:50%;width:35%;height:2px;margin-left:-17.5%;background:currentColor;border-radius:2px;opacity:.7}
+.key.next{background:var(--accent-fill);color:var(--accent-ink);border-color:var(--accent-fill);border-bottom-color:var(--accent);font-weight:700;transform:translateY(1px)}
+.key.next-shift{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+.key.hit{background:color-mix(in srgb,var(--good) 35%,var(--surface))}
+.key.miss{background:var(--bad-soft);border-color:var(--bad)}
+.legend{display:flex;justify-content:center;flex-wrap:wrap;gap:6px 18px;margin-top:14px;font-size:12px;color:var(--muted);font-family:var(--f-mono)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.smallnote{display:none;color:var(--muted);font-size:13px;margin-top:12px}
+
+/* results */
+.res-head{display:flex;flex-wrap:wrap;gap:20px 48px;align-items:flex-end;margin-block:30px 6px;font-family:var(--f-mono)}
+.big{display:flex;flex-direction:column}
+.big .l{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em}
+.big .v{font-size:clamp(44px,9vw,76px);line-height:1;color:var(--accent);font-weight:700;font-variant-numeric:tabular-nums}
+.small{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:12px 24px;margin:0;flex:1 1 280px}
+.small dt{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em}
+.small dd{margin:0;font-size:22px;font-variant-numeric:tabular-nums}
+.verdict{margin-block:18px 8px;padding:14px 18px;background:var(--surface);border:1px solid var(--line);border-radius:12px}
+.verdict .vt{display:flex;align-items:center;gap:12px;font-family:var(--f-display);font-size:20px;font-weight:700}
+.verdict p{margin:4px 0 0;color:var(--muted)}
+.chartbox{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 14px 8px;margin-block:12px}
+.chartbox svg{display:block;width:100%;height:auto}
+.chartbox .cl{display:flex;gap:18px;justify-content:center;font-family:var(--f-mono);font-size:12px;color:var(--muted);margin-top:4px}
+.chartbox .cl i{display:inline-block;width:18px;height:0;border-top:3px solid var(--accent);vertical-align:3px;margin-right:6px}
+.chartbox .cl i.raw{border-top:2px dashed var(--muted)}
+.weak h3{font-family:var(--f-mono);font-size:12px;font-weight:500;margin:18px 0 8px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{font-family:var(--f-mono);font-size:14px;padding:4px 10px;border-radius:8px;background:var(--bad-soft);color:var(--bad)}
+.chip b{color:var(--fg);margin-right:6px}
+.weak p{margin:0;color:var(--muted)}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
+.btn{background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:11px 18px;font-weight:600;text-decoration:none;display:inline-block}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent-fill);border-color:var(--accent-fill);color:var(--accent-ink)}
+
+@media (max-width:640px){
+  .top{padding-block:14px 4px}
+  .brand{font-size:22px}
+  .tab{padding:10px 14px}
+  .hero h1{font-size:28px}
+  .lhead h1{font-size:24px}
+  .kbwrap .kb,.kbwrap .legend{display:none}
+  .opt[data-k="kb"]{display:none}
+  .typing{--fs:clamp(19px,5.4vw,24px)}
+  .stats{gap:8px 24px;margin-block:18px 4px}
+  .stat .v{font-size:26px}
+  .optbar{gap:8px}
+  .grp{flex-wrap:wrap;justify-content:center}
+  .hintrow{justify-content:center}
+  .res-head{gap:16px 32px;margin-block:20px 4px}
+  .verdict .vt{font-size:18px}
+  .actions .btn{flex:1 1 100%;text-align:center}
+}
+@media (hover:none) and (pointer:coarse){
+  .opt,.tab{min-height:44px;display:inline-flex;align-items:center}
+  .btn{min-height:48px}
+  .back{padding-block:8px}
+}
+/* soft keyboard is open: keep the text and stats in view */
+body.kbopen .lhead p,
+body.kbopen .lhead .pills,
+body.kbopen .optbar,
+body.kbopen .kbwrap .kb,
+body.kbopen .kbwrap .legend{display:none}
+@media (prefers-reduced-motion:reduce){
+  .caret{animation:none}
+  .caret,.text,.card,.key{transition:none}
+}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="#learn" aria-label="Keystep home">
+      <svg viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="28" height="24" rx="7"/><path d="M12.5 9.5v11M12.5 16.5l7-7M15.5 14l5 6.5"/><path d="M9 31h16"/></svg>
+      keystep
+    </a>
+    <nav class="tabs" aria-label="Main">
+      <a class="tab" id="tabLearn" href="#learn">Learn</a>
+      <a class="tab" id="tabPractice" href="#practice">Practice</a>
+    </nav>
+  </header>
+
+  <main>
+    <section id="viewLearn"></section>
+
+    <section id="viewTest" hidden>
+      <div id="testHead"></div>
+      <div id="stageEl">
+        <div class="stats idle" id="stats" aria-live="off">
+          <div class="stat"><span class="v" id="sv1">-</span><span class="l" id="sl1"></span></div>
+          <div class="stat"><span class="v" id="sv2">-</span><span class="l">wpm</span></div>
+          <div class="stat"><span class="v" id="sv3">-</span><span class="l">accuracy</span></div>
+        </div>
+        <div class="typing" id="typing">
+          <div class="viewport" id="viewport"><div class="text" id="text"><div class="caret" id="caret"></div></div></div>
+          <button class="focus-note" id="focusNote" type="button">Click here to start typing</button>
+        </div>
+        <div class="hintrow">
+          <span id="hintText">Esc restarts with new text</span>
+          <div class="grp" id="subopts"></div>
+        </div>
+        <div class="kbwrap" id="kbwrap">
+          <p class="fingerhint" id="fingerHint"></p>
+          <div class="kb" id="kb" aria-hidden="true"></div>
+          <div class="legend" aria-hidden="true">
+            <span><i style="background:var(--fp)"></i>pinky</span>
+            <span><i style="background:var(--fr)"></i>ring</span>
+            <span><i style="background:var(--fm)"></i>middle</span>
+            <span><i style="background:var(--fi)"></i>index</span>
+            <span><i style="background:var(--ft)"></i>thumb</span>
+          </div>
+        </div>
+      </div>
+      <section id="results" hidden></section>
+    </section>
+  </main>
+</div>
+
+<input class="catcher" id="catcher" name="keystep-capture" type="text" inputmode="text" enterkeyhint="done" tabindex="-1" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-gramm="false" data-lpignore="true" aria-label="Typing input">
+
+<script>
+(function(){
+'use strict';
+
+/* ---------- helpers ---------- */
+var $ = function(s, r){ return (r || document).querySelector(s); };
+function el(tag, cls, text){ var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function rnd(n){ return Math.floor(Math.random() * n); }
+function randInt(a, b){ return a + rnd(b - a + 1); }
+function pick(a){ return a[rnd(a.length)]; }
+function shuffle(a){ a = a.slice(); for (var i = a.length - 1; i > 0; i--){ var j = rnd(i + 1), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+function words(s){ return s.split(/\s+/).filter(Boolean); }
+
+var store = {
+  mem: {},
+  get: function(k, d){
+    if (k in this.mem) return this.mem[k];
+    try { var v = localStorage.getItem('keystep.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; }
+  },
+  set: function(k, v){
+    this.mem[k] = v;
+    try { localStorage.setItem('keystep.' + k, JSON.stringify(v)); } catch (e) {}
+  }
+};
+
+/* ---------- content ---------- */
+var COMMON = words('the be to of and a in that have it for not on with he as you do at this but his by from they we say her she or an will my one all would there their what so up out if about who get which go me when make can like time no just him know take people into year your good some could them see other than then now look only come its over think also back after use two how our work first well way even new want because any these give day most us is was are were been has had did said each tell does set three air play small end put home read hand port large spell add land here must big high such follow act why ask men change went light kind off need house picture try again animal point mother world near build self earth father head stand own page should country found answer school grow study still learn plant cover food sun four between state keep eye never last let thought city tree cross farm hard start might story saw far sea draw left late run while press close night real life few north open seem together next white children begin got walk example ease paper group always music those both mark often letter until mile river car feet care second book carry took science eat room friend began idea fish mountain stop once base hear horse cut sure watch color face wood main enough plain girl usual young ready above ever red list though feel talk bird soon body dog family direct leave song measure door product black short class wind question happen complete ship area half rock order fire south problem piece told knew pass since top whole king space heard best hour better true during hundred five remember step early hold west ground interest reach fast sing listen six table travel less morning ten simple several toward war lay against pattern slow center love person money serve appear road map rain rule pull cold notice voice unit power town fine certain fly fall lead cry dark machine note wait plan figure star box field rest correct able pound done beauty drive stood contain front teach week final gave green quick develop ocean warm free minute strong special mind behind clear tail produce fact street inch nothing course stay wheel full force blue object decide surface deep moon island foot system busy test record boat common gold possible plane dry wonder laugh thousand ago ran check game shape hot miss brought heat snow bring yes distant fill east paint language among');
+var EXTRA = words('add ads ask asks dad dads sad lad lads gas gag lag lags flag flags flask flasks glass hall halls fall falls shall slash dash hash gash half hag jag jags sag sags sash lass fads salad gala all fad red rid rue sir sire side hide ride rise fire hire life file fish fresh shed said use user sure dish dull fail field fur her hers his hue ill irk kid kids lie like lake lair jar jug jerk jig girl rule rules slide glide usher airs ales fuel fled flies guide idle isle jade jail kiss kill lies lures sled sulk slur sues drag drug dried fried grid grief heal hush leak lurk reads reuse sail seed');
+var POOL = Array.from(new Set(COMMON.concat(EXTRA)));
+var PRACTICE_LIST = COMMON.filter(function(w){ return w.length > 1 || w === 'a'; });
+
+var HARD = words('keyboard necessary adventure wonderful challenge important community knowledge beautiful different experience development environment government information technology opportunity particular restaurant temperature university vegetable yesterday tomorrow throughout available behavior business calendar comfortable consider decision education electric evidence exercise favorite financial generation imagine individual interest language material mountain neighborhood organize performance probably question receive remember separate situation successful together understand vacation whether');
+
+var SENT_CAPS = [
+  'The sun rose over the quiet hills.', 'Maya plays guitar on Friday nights.', 'We visited Paris in the spring.',
+  'Daniel made tea and read a book.', 'My sister lives near the river.', 'Lena walked to school with Omar.',
+  'The train to Delhi leaves at noon.', 'Every morning Priya waters the plants.', 'Rahul found a small shop in Mumbai.',
+  'Sara painted the door bright blue.', 'Our team won the final on Sunday.', 'The library opens early on Monday.',
+  'Kabir baked bread for the whole street.', 'Anita keeps a map of old Lucknow.'
+];
+var SENT_PUNCT = [
+  "Don't worry, we'll get there on time.", 'Where did you put my keys?', 'She said, "Let\'s start now."',
+  "It's raining, so bring an umbrella.", "Wow! That was the best meal I've had.", 'First, mix the flour; then, add the eggs.',
+  "He's tired, but he's still smiling.", 'Can you help me, please?', "Well, that's one way to do it.",
+  "They didn't know the answer, did they?", 'Our plan is simple: learn, practice, repeat.', "I can't believe it's already December!",
+  '"Ready?" she asked. "Always," he said.'
+];
+var PARAS = [
+  'Learning to type is a lot like learning to ride a bicycle. At first, every movement feels slow and awkward, and you want to look down at your hands. Keep going. With a little practice each day, your fingers begin to remember where the keys are, and your eyes are free to follow the words on the screen.',
+  'Good typists are not always the fastest. They are the ones who stay calm, keep a steady rhythm, and fix their mistakes without stopping. Speed arrives on its own once accuracy becomes a habit, so be patient, take short breaks, and enjoy watching the numbers climb from week to week.',
+  'A quiet town sits beside the river, and every evening the lights come on one by one. Shopkeepers close their doors, children race home for dinner, and the old clock tower rings six times. It is a simple place, but people there say the days feel longer and kinder than anywhere else.'
+];
+var SYMBOLS = ['(a+b)*c','user@mail.com','#typing','50%','$19.99','{x:1}','a&b','x=y+2','[1,2,3]','<div>','e-mail','snake_case','a/b','~/home','2^8','!ready','if(x>0)','name="Ava"','cost*2','a|b','<b>hi</b>','@team','100%','$5.50','C++','k=v&z=w','(yes/no)','{a,b}','#1','*bold*'];
+var LABELS = ['room','page','gate','seat','bus','floor','order','code','step','level','route','ticket'];
+
+var STAGES = [
+  { name: 'Beginner', blurb: 'Home row, top row and bottom row, a few keys at a time.' },
+  { name: 'Intermediate', blurb: 'Real words, capital letters, numbers and punctuation.' },
+  { name: 'Advanced', blurb: 'Symbols, long words and full paragraphs at speed.' }
+];
+
+var LESSONS = [
+  { id:1, stage:0, title:'Home row keys', keys:'a s d f   j k l ;', goal:{acc:90,wpm:8}, gen:'drill', set:'asdfjkl;', count:28,
+    tip:'Rest your left fingers on A S D F and your right fingers on J K L ;. Feel the small bumps on F and J, they tell your index fingers where home is. Look at the screen, not your hands.' },
+  { id:2, stage:0, title:'Home row words', keys:'g h', goal:{acc:90,wpm:10}, gen:'letters', set:'asdfghjkl', must:'gh', count:26,
+    tip:'Reach with your index fingers to G and H, then return to the home row after every key.' },
+  { id:3, stage:0, title:'Reach up: E R I U', keys:'e r i u', goal:{acc:90,wpm:12}, gen:'letters', set:'asdfghjkleiru', must:'eiru', count:26,
+    tip:'Use the finger that sits below each key. E is the left middle finger, I is the right middle, and R and U belong to the index fingers.' },
+  { id:4, stage:0, title:'Top row complete', keys:'q w t y o p', goal:{acc:90,wpm:14}, gen:'letters', set:'asdfghjklqwertyuiop', must:'qwtyop', count:26,
+    tip:'Q and P are pinky keys, so move slowly and keep your wrists relaxed.' },
+  { id:5, stage:0, title:'Bottom row', keys:'z x c v b n m', goal:{acc:90,wpm:16}, gen:'letters', set:'abcdefghijklmnopqrstuvwxyz', must:'zxcvbnm', count:26,
+    tip:'The bottom row is the hardest to reach. Curl your fingers down, press, then come back to the home row.' },
+  { id:6, stage:1, title:'Common words', keys:'a-z', goal:{acc:92,wpm:20}, gen:'common', count:36,
+    tip:'These are the most common English words. Aim for a steady rhythm instead of short bursts.' },
+  { id:7, stage:1, title:'Capitals and full stops', keys:'Shift .', goal:{acc:92,wpm:20}, gen:'sentences', pool:SENT_CAPS, count:4,
+    tip:'Hold the Shift key on the opposite side with your pinky, press the letter, then let go before the next key.' },
+  { id:8, stage:1, title:'Numbers', keys:'1 2 3 4 5 6 7 8 9 0', goal:{acc:90,wpm:18}, gen:'numbers', count:16,
+    tip:'Reach to the number row with the same finger that types the letter below it. Try not to look down.' },
+  { id:9, stage:1, title:'Punctuation', keys:', \' " ? ! : ;', goal:{acc:92,wpm:22}, gen:'sentences', pool:SENT_PUNCT, count:4,
+    tip:'Commas, quotes and question marks sit near your right hand. Take it one sentence at a time.' },
+  { id:10, stage:2, title:'Symbols and code', keys:'@ # $ % & * ( ) < >', goal:{acc:90,wpm:20}, gen:'symbols', count:18,
+    tip:'Most symbols need Shift. Practice the hand movement slowly, speed comes later.' },
+  { id:11, stage:2, title:'Long words', keys:'a-z', goal:{acc:93,wpm:28}, gen:'hard', count:22,
+    tip:'Long words get easier when you type them in chunks. Read a few letters ahead.' },
+  { id:12, stage:2, title:'Paragraph run', keys:'everything', goal:{acc:95,wpm:32}, gen:'paragraph',
+    tip:'Keep a steady pace and fix mistakes with Backspace. Calm typing beats fast typing.' }
+];
+
+/* ---------- generators ---------- */
+function pseudo(set){
+  var chars = Array.from(set), v = chars.filter(function(c){ return 'aeiou'.indexOf(c) >= 0; }), c = chars.filter(function(x){ return 'aeiou'.indexOf(x) < 0; });
+  var len = randInt(3, 5), w = '';
+  for (var i = 0; i < len; i++){
+    if (v.length && c.length) w += (i % 2 ? pick(v) : pick(c)); else w += pick(chars);
+  }
+  return w;
+}
+function genDrill(set, n){
+  var chars = Array.from(set), out = [];
+  for (var i = 0; i < n; i++){
+    var len = randInt(2, 4), t = '';
+    for (var j = 0; j < len; j++) t += pick(chars);
+    out.push(t);
+  }
+  return out;
+}
+function genLetters(l){
+  var allowed = new Set(Array.from(l.set));
+  var pool = POOL.filter(function(w){ return w.length >= 2 && Array.from(w).every(function(c){ return allowed.has(c); }); });
+  if (l.must){
+    var m = pool.filter(function(w){ return Array.from(w).some(function(c){ return l.must.indexOf(c) >= 0; }); });
+    if (m.length >= 10) pool = m;
+  }
+  var out = [], prev = '';
+  for (var i = 0; i < l.count; i++){
+    var w;
+    if (!pool.length || (pool.length < 10 && Math.random() < 0.5)) w = pseudo(l.set);
+    else { var tries = 0; do { w = pick(pool); tries++; } while (w === prev && tries < 6); }
+    prev = w; out.push(w);
+  }
+  return out;
+}
+function genPick(list, n){
+  var out = [], prev = '';
+  for (var i = 0; i < n; i++){ var w, t = 0; do { w = pick(list); t++; } while (w === prev && t < 6); prev = w; out.push(w); }
+  return out;
+}
+function genNumbers(n){
+  var out = [];
+  for (var i = 0; i < n; i++){
+    if (i % 2 === 0) out.push(pick(LABELS));
+    else { var len = randInt(2, 5), s = String(randInt(1, 9)); for (var j = 1; j < len; j++) s += rnd(10); out.push(s); }
+  }
+  return out;
+}
+function generate(l){
+  switch (l.gen){
+    case 'drill': return genDrill(l.set, l.count);
+    case 'letters': return genLetters(l);
+    case 'common': return genPick(PRACTICE_LIST, l.count);
+    case 'sentences': return shuffle(l.pool).slice(0, l.count).join(' ').split(' ');
+    case 'numbers': return genNumbers(l.count);
+    case 'symbols': return shuffle(SYMBOLS).slice(0, l.count);
+    case 'hard': return shuffle(HARD).slice(0, l.count);
+    default: return pick(PARAS).split(' ');
+  }
+}
+function practiceGen(p){
+  var sentLen = 0, target = randInt(5, 11);
+  return function(n){
+    var out = [];
+    for (var i = 0; i < n; i++){
+      var w = pick(PRACTICE_LIST);
+      if (p.nums && Math.random() < 0.14) w = String(randInt(1, 9999));
+      if (p.punct){
+        if (sentLen === 0 && /^[a-z]/.test(w)) w = w.charAt(0).toUpperCase() + w.slice(1);
+        sentLen++;
+        if (sentLen >= target){ w += pick(['.', '.', '.', '?', '!']); sentLen = 0; target = randInt(5, 11); }
+        else if (Math.random() < 0.12) w += ',';
+      }
+      out.push(w);
+    }
+    return out;
+  };
+}
+
+/* ---------- state ---------- */
+var prefs = (function(){
+  var d = { kb:true, strict:false, mode:'time', time:30, words:25, punct:false, nums:false };
+  var s = store.get('prefs', {});
+  for (var k in s) if (k in d) d[k] = s[k];
+  return d;
+})();
+function savePrefs(){ store.set('prefs', prefs); }
+
+var isTouch = !!(window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches);
+var CFG = { kind:'lesson', lesson:LESSONS[0] };
+var view = 'learn';
+var S = null;
+
+var viewLearn = $('#viewLearn'), viewTest = $('#viewTest'), testHead = $('#testHead'),
+    stageEl = $('#stageEl'), resultsEl = $('#results'), statsEl = $('#stats'),
+    typingEl = $('#typing'), inner = $('#text'), caret = $('#caret'), catcher = $('#catcher'),
+    fingerHint = $('#fingerHint'), kbEl = $('#kb'), kbwrap = $('#kbwrap'), subopts = $('#subopts');
+
+function freshState(){
+  return { text:'', typed:[], chars:[], lastWrap:null, started:false, startAt:0, timer:null,
+    keys:0, correct:0, errors:0, good:0, miss:{}, att:{}, samples:[], lastSec:0, done:false,
+    limit:0, gen:null, strict:prefs.strict };
+}
+
+/* ---------- keyboard guide ---------- */
+var FING = {};
+(function(){
+  function set(chars, f){ Array.from(chars).forEach(function(c){ FING[c] = f; }); }
+  set('`1qaz', 'lp'); set('2wsx', 'lr'); set('3edc', 'lm'); set('4rfv5tgb', 'li');
+  set('6yhn7ujm', 'ri'); set('8ik,', 'rm'); set('9ol.', 'rr'); set("0p;/-=[]'\\", 'rp');
+})();
+var FN = { lp:'left pinky', lr:'left ring finger', lm:'left middle finger', li:'left index finger',
+           ri:'right index finger', rm:'right middle finger', rr:'right ring finger', rp:'right pinky', t:'thumb' };
+var KB_ROWS = [
+  { keys:'`1234567890-=', sh:'~!@#$%^&*()_+', post:[{ id:'bksp', label:'delete', w:2, f:'rp' }] },
+  { pre:[{ id:'tab', label:'tab', w:1.5, f:'lp' }], keys:'qwertyuiop[]\\', sh:'QWERTYUIOP{}|', wide:{ '\\':1.5 } },
+  { pre:[{ id:'caps', label:'caps', w:1.8, f:'lp' }], keys:"asdfghjkl;'", sh:'ASDFGHJKL:"', post:[{ id:'enter', label:'enter', w:2.2, f:'rp' }] },
+  { pre:[{ id:'shiftL', label:'shift', w:2.4, f:'lp' }], keys:'zxcvbnm,./', sh:'ZXCVBNM<>?', post:[{ id:'shiftR', label:'shift', w:2.6, f:'rp' }] },
+  { pre:[{ ghost:true, w:4.5 }], keys:'', sh:'', post:[{ id:'space', label:'space', w:6, f:'t' }, { ghost:true, w:4.5 }] }
+];
+var KEY = { base:{}, sh:{}, space:null, shiftL:null, shiftR:null, all:[] };
+
+function specialKey(s){
+  var k = el('div', 'key' + (s.ghost ? ' ghost' : ' f-' + s.f.slice(-1)), s.label || '');
+  k.style.setProperty('--w', s.w);
+  if (!s.ghost){ k.dataset.f = s.f; k.dataset.hand = s.f.charAt(0); KEY[s.id] = k; }
+  KEY.all.push(k);
+  return k;
+}
+function charKey(b, s, w){
+  var f = FING[b], k = el('div', 'key f-' + f.slice(-1));
+  k.dataset.f = f; k.dataset.hand = f.charAt(0);
+  if (w) k.style.setProperty('--w', w);
+  if (/[a-z]/.test(b)){ k.textContent = s; }
+  else { k.appendChild(el('span', 'sh', s)); k.appendChild(el('span', '', b)); }
+  if (b === 'f' || b === 'j') k.classList.add('bump');
+  KEY.base[b] = k; KEY.sh[s] = k; KEY.all.push(k);
+  return k;
+}
+function buildKB(){
+  kbEl.innerHTML = '';
+  KB_ROWS.forEach(function(r){
+    var row = el('div', 'kbrow');
+    (r.pre || []).forEach(function(s){ row.appendChild(specialKey(s)); });
+    Array.from(r.keys || '').forEach(function(b, i){ row.appendChild(charKey(b, r.sh.charAt(i), r.wide && r.wide[b])); });
+    (r.post || []).forEach(function(s){ row.appendChild(specialKey(s)); });
+    kbEl.appendChild(row);
+  });
+}
+function keyFor(ch){
+  if (ch === ' ') return { k:KEY.space, shifted:false };
+  if (KEY.base[ch]) return { k:KEY.base[ch], shifted:false };
+  if (KEY.sh[ch]) return { k:KEY.sh[ch], shifted:true };
+  return null;
+}
+function showNext(ch){
+  KEY.all.forEach(function(k){ k.classList.remove('next', 'next-shift'); });
+  fingerHint.textContent = '';
+  if (!ch) return;
+  var f = keyFor(ch);
+  if (!f || !f.k) return;
+  f.k.classList.add('next');
+  var label = ch === ' ' ? 'space' : ch;
+  fingerHint.appendChild(el('span', 'k', label));
+  var name = ch === ' ' ? 'either thumb' : 'your ' + FN[f.k.dataset.f];
+  if (f.shifted){
+    var left = f.k.dataset.hand === 'l';
+    (left ? KEY.shiftR : KEY.shiftL).classList.add('next-shift');
+    fingerHint.appendChild(document.createTextNode('hold ' + (left ? 'right' : 'left') + ' Shift with your pinky, then press with ' + name));
+  } else {
+    fingerHint.appendChild(document.createTextNode('press with ' + name));
+  }
+}
+function flash(ch, ok){
+  var f = keyFor(ch);
+  if (!f || !f.k) return;
+  var cls = ok ? 'hit' : 'miss';
+  f.k.classList.add(cls);
+  setTimeout(function(){ f.k.classList.remove(cls); }, 150);
+}
+
+/* ---------- text rendering ---------- */
+function addWord(tok){
+  if (S.lastWrap){
+    var sp = el('span', 'ch', ' '); S.lastWrap.appendChild(sp); S.chars.push(sp); S.text += ' ';
+  }
+  var wrap = el('span', 'word');
+  Array.from(tok).forEach(function(ch){
+    var s = el('span', 'ch', ch); wrap.appendChild(s); S.chars.push(s); S.text += ch;
+  });
+  inner.appendChild(wrap);
+  S.lastWrap = wrap;
+}
+function setState(span, st){
+  span.classList.remove('ok', 'bad');
+  if (st) span.classList.add(st);
+}
+function positionCaret(){
+  var idx = S.typed.length, t = S.chars[idx], x, y, h;
+  if (!t){ var last = S.chars[S.chars.length - 1]; if (!last) return; x = last.offsetLeft + last.offsetWidth; y = last.offsetTop; h = last.offsetHeight; t = last; }
+  else { x = t.offsetLeft; y = t.offsetTop; h = t.offsetHeight; }
+  caret.style.height = h + 'px';
+  caret.style.transform = 'translate(' + x + 'px,' + y + 'px)';
+  var lh = parseFloat(getComputedStyle(inner).lineHeight) || 40;
+  var line = Math.floor(y / lh);
+  inner.style.transform = 'translateY(' + (-Math.max(0, line - 1) * lh) + 'px)';
+}
+
+/* ---------- test flow ---------- */
+function restart(){
+  if (S) clearInterval(S.timer);
+  var fa = document.activeElement;
+  if (fa && fa !== catcher && resultsEl.contains(fa)) fa.blur();
+  resultsEl.hidden = true; stageEl.hidden = false;
+  S = freshState();
+  Array.from(inner.children).forEach(function(c){ if (c !== caret) inner.removeChild(c); });
+  var tokens;
+  if (CFG.kind === 'lesson'){ tokens = generate(CFG.lesson); }
+  else {
+    S.gen = practiceGen(prefs);
+    S.limit = prefs.mode === 'time' ? prefs.time : 0;
+    tokens = S.gen(prefs.mode === 'time' ? 70 : prefs.words);
+  }
+  tokens.forEach(addWord);
+  typingEl.classList.remove('going');
+  statsEl.classList.add('idle');
+  updateStats(0);
+  inner.style.transform = 'translateY(0)';
+  positionCaret();
+  showNext(S.text.charAt(0));
+}
+function updateStats(sec){
+  var wpm = S.started ? Math.round(S.good / 5 / (Math.max(sec, 1) / 60)) : 0;
+  var acc = S.keys ? Math.round(S.correct / S.keys * 100) : 100;
+  if (S.limit){
+    $('#sv1').textContent = Math.max(0, Math.ceil(S.limit - sec));
+    $('#sl1').textContent = 'seconds left';
+  } else {
+    $('#sv1').textContent = Math.round(S.typed.length / Math.max(S.text.length, 1) * 100) + '%';
+    $('#sl1').textContent = 'complete';
+  }
+  $('#sv2').textContent = S.started ? wpm : '-';
+  $('#sv3').textContent = S.started ? acc + '%' : '-';
+}
+function tick(){
+  if (!S.started || S.done) return;
+  var sec = (performance.now() - S.startAt) / 1000;
+  updateStats(sec);
+  var whole = Math.floor(sec);
+  if (whole > S.lastSec){
+    S.lastSec = whole;
+    S.samples.push({ t: whole, wpm: Math.round(S.good / 5 / (sec / 60)), raw: Math.round(S.typed.length / 5 / (sec / 60)) });
+  }
+  if (S.limit && sec >= S.limit) finish();
+}
+function typeChar(k){
+  if (S.done) return;
+  var idx = S.typed.length;
+  if (idx >= S.text.length) return;
+  if (!S.started){
+    S.started = true; S.startAt = performance.now();
+    S.timer = setInterval(tick, 200);
+    statsEl.classList.remove('idle'); typingEl.classList.add('going');
+  }
+  var want = S.text.charAt(idx), ok = k === want;
+  S.att[want] = (S.att[want] || 0) + 1;
+  S.keys++;
+  flash(k, ok);
+  if (!ok){
+    S.errors++; S.miss[want] = (S.miss[want] || 0) + 1;
+    if (S.strict){ updateStats((performance.now() - S.startAt) / 1000); return; }
+  } else { S.correct++; S.good++; }
+  S.typed.push(k);
+  setState(S.chars[idx], ok ? 'ok' : 'bad');
+  if (S.limit && S.typed.length > S.text.length - 120){ S.gen(40).forEach(addWord); }
+  positionCaret();
+  showNext(S.text.charAt(S.typed.length));
+  updateStats((performance.now() - S.startAt) / 1000);
+  if (!S.limit && S.typed.length >= S.text.length) finish();
+}
+function backspace(){
+  if (S.done || !S.typed.length) return;
+  var idx = S.typed.length - 1;
+  if (S.typed[idx] === S.text.charAt(idx)) S.good--;
+  S.typed.pop();
+  setState(S.chars[idx], null);
+  positionCaret();
+  showNext(S.text.charAt(S.typed.length));
+}
+
+/* ---------- results ---------- */
+function starThresholds(g){ return [{ acc:g.acc, wpm:g.wpm }, { acc:96, wpm:Math.ceil(g.wpm * 1.3) }, { acc:98, wpm:Math.ceil(g.wpm * 1.6) }]; }
+function starsFor(acc, wpm, g){
+  var s = 0; starThresholds(g).forEach(function(t, i){ if (acc >= t.acc && wpm >= t.wpm) s = i + 1; });
+  return s;
+}
+function starsEl(n){
+  var s = el('span', 'stars'); s.setAttribute('aria-label', n + ' of 3 stars');
+  for (var i = 0; i < 3; i++){ var c = el('span', i < n ? '' : 'off', '★'); s.appendChild(c); }
+  return s;
+}
+function fmtTime(sec){ sec = Math.round(sec); return sec < 60 ? sec + 's' : Math.floor(sec / 60) + ':' + ('0' + (sec % 60)).slice(-2); }
+function niceStep(total){ var steps = [1, 2, 5, 10, 15, 20, 30, 60]; for (var i = 0; i < steps.length; i++) if (total / steps[i] <= 6) return steps[i]; return 60; }
+function chartSVG(samples, total){
+  var W = 640, H = 210, L = 42, R = 12, T = 12, B = 28;
+  var maxV = 10; samples.forEach(function(s){ maxV = Math.max(maxV, s.wpm, s.raw); });
+  var ymax = Math.ceil(maxV / 20) * 20;
+  function xs(t){ return L + (t / total) * (W - L - R); }
+  function ys(v){ return T + (1 - v / ymax) * (H - T - B); }
+  var g = '', i;
+  for (i = 0; i <= 4; i++){
+    var v = ymax * i / 4, y = ys(v);
+    g += '<line x1="' + L + '" y1="' + y + '" x2="' + (W - R) + '" y2="' + y + '" stroke="var(--line)" stroke-width="1"/>';
+    g += '<text x="' + (L - 8) + '" y="' + (y + 4) + '" text-anchor="end" font-size="11" font-family="JetBrains Mono, monospace" fill="var(--muted)">' + v + '</text>';
+  }
+  var step = niceStep(total);
+  for (var t = step; t <= total; t += step){
+    g += '<text x="' + xs(t) + '" y="' + (H - 8) + '" text-anchor="middle" font-size="11" font-family="JetBrains Mono, monospace" fill="var(--muted)">' + t + 's</text>';
+  }
+  var net = samples.map(function(s){ return xs(s.t).toFixed(1) + ',' + ys(s.wpm).toFixed(1); }).join(' ');
+  var raw = samples.map(function(s){ return xs(s.t).toFixed(1) + ',' + ys(s.raw).toFixed(1); }).join(' ');
+  var last = samples[samples.length - 1];
+  g += '<polyline points="' + raw + '" fill="none" stroke="var(--muted)" stroke-width="2" stroke-dasharray="5 4" stroke-linejoin="round"/>';
+  g += '<polyline points="' + net + '" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>';
+  g += '<circle cx="' + xs(last.t) + '" cy="' + ys(last.wpm) + '" r="4.5" fill="var(--accent)"/>';
+  return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Typing speed in words per minute for each second of the test">' + g + '</svg>' +
+         '<div class="cl"><span><i></i>speed</span><span><i class="raw"></i>raw speed</span></div>';
+}
+
+function finish(){
+  if (S.done) return;
+  S.done = true; clearInterval(S.timer);
+  if (isTouch) catcher.blur();
+  var now = performance.now();
+  var sec = S.limit ? S.limit : Math.max(1, (now - S.startAt) / 1000);
+  var r = {
+    sec: sec,
+    wpm: Math.round(S.good / 5 / (sec / 60)),
+    raw: Math.round(S.typed.length / 5 / (sec / 60)),
+    acc: S.keys ? Math.round(S.correct / S.keys * 100) : 100,
+    good: S.good, bad: S.typed.length - S.good, errors: S.errors
+  };
+  var weak = Object.keys(S.miss).map(function(c){ return { c:c, n:S.miss[c] }; }).sort(function(a, b){ return b.n - a.n; }).slice(0, 6);
+  var stars = 0, passed = false, bestNote = '';
+  if (CFG.kind === 'lesson'){
+    var l = CFG.lesson, prog = store.get('progress', {}), p = prog[l.id] || { stars:0, wpm:0, acc:0, tries:0 };
+    stars = starsFor(r.acc, r.wpm, l.goal); passed = stars > 0;
+    p.tries++; p.stars = Math.max(p.stars, stars); p.wpm = Math.max(p.wpm, r.wpm);
+    if (passed) p.acc = Math.max(p.acc, r.acc);
+    prog[l.id] = p; store.set('progress', prog);
+  } else {
+    var key = 'best.' + (prefs.mode === 'time' ? 't' + prefs.time : 'w' + prefs.words) + (prefs.punct ? 'p' : '') + (prefs.nums ? 'n' : '');
+    var best = store.get(key, 0);
+    if (r.wpm > best){ store.set(key, r.wpm); bestNote = best ? 'new' : 'first'; } else bestNote = String(best);
+  }
+  showResults(r, weak, stars, passed, bestNote);
+}
+
+function showResults(r, weak, stars, passed, bestNote){
+  stageEl.hidden = true; resultsEl.hidden = false;
+  var chart = S.samples.length >= 3 ? chartSVG(S.samples, Math.max(S.samples[S.samples.length - 1].t, r.sec)) : '<p style="margin:12px 0;color:var(--muted)">That run was too short to draw a chart.</p>';
+  resultsEl.innerHTML =
+    '<div class="res-head">' +
+      '<div class="big"><span class="l">wpm</span><span class="v">' + r.wpm + '</span></div>' +
+      '<div class="big"><span class="l">accuracy</span><span class="v">' + r.acc + '%</span></div>' +
+      '<dl class="small">' +
+        '<div><dt>time</dt><dd>' + fmtTime(r.sec) + '</dd></div>' +
+        '<div><dt>raw wpm</dt><dd>' + r.raw + '</dd></div>' +
+        '<div><dt>characters</dt><dd>' + r.good + ' / ' + r.bad + '</dd></div>' +
+        '<div><dt>mistakes</dt><dd>' + r.errors + '</dd></div>' +
+      '</dl>' +
+    '</div>' +
+    '<div class="verdict" role="status"></div>' +
+    '<div class="chartbox">' + chart + '</div>' +
+    '<div class="weak"></div>' +
+    '<div class="actions"></div>';
+
+  var v = $('.verdict', resultsEl), title = el('div', 'vt'), msg = el('p');
+  if (CFG.kind === 'lesson'){
+    var g = CFG.lesson.goal;
+    if (passed){
+      title.appendChild(el('span', '', 'Lesson complete'));
+      title.appendChild(starsEl(stars));
+      msg.textContent = stars === 3 ? 'Top marks. Move on whenever you feel ready.' :
+        stars === 2 ? 'Strong result. Try for a third star, or continue to the next lesson.' :
+        'You passed. Come back later for more stars, or carry on.';
+    } else {
+      title.appendChild(el('span', '', 'Not quite yet'));
+      msg.textContent = r.acc < 80 ? 'Accuracy comes first. Slow down until you miss fewer than one key in ten, and speed will follow on its own.' :
+        r.acc < g.acc ? 'You are close. Aim for ' + g.acc + '% accuracy. A slower, steady pace will get you there.' :
+        'Your accuracy is on target. Pick up the pace a little to reach ' + g.wpm + ' WPM.';
+    }
+    if (passed && stars < 3){
+      var nt = starThresholds(g)[stars];
+      msg.textContent += ' Next star: ' + nt.acc + '% accuracy at ' + nt.wpm + ' WPM.';
+    }
+  } else {
+    title.appendChild(el('span', '', bestNote === 'new' ? 'New personal best' : bestNote === 'first' ? 'First result saved' : 'Nice run'));
+    msg.textContent = r.acc < 90 ? 'Slow down a little to keep accuracy above 90%.' :
+      (bestNote === 'new' || bestNote === 'first') ? 'That is your best for these settings.' : 'Your best for these settings is ' + bestNote + ' WPM. Try again to beat it.';
+  }
+  v.appendChild(title); v.appendChild(msg);
+
+  var w = $('.weak', resultsEl);
+  w.appendChild(el('h3', '', 'Keys to practise'));
+  if (weak.length){
+    var chips = el('div', 'chips');
+    weak.forEach(function(x){ var c = el('span', 'chip'); c.appendChild(el('b', '', x.c === ' ' ? 'space' : x.c)); c.appendChild(document.createTextNode(x.n + (x.n === 1 ? ' miss' : ' misses'))); chips.appendChild(c); });
+    w.appendChild(chips);
+  } else { w.appendChild(el('p', '', 'No missed keys. Clean run.')); }
+
+  var a = $('.actions', resultsEl), primary;
+  function btn(label, cls, fn, href){
+    var b = el(href ? 'a' : 'button', 'btn ' + (cls || ''), label);
+    if (href) b.href = href; else { b.type = 'button'; b.addEventListener('click', fn); }
+    b.addEventListener('click', function(){ if (isTouch) focusCatcher(); });
+    a.appendChild(b); return b;
+  }
+  if (CFG.kind === 'lesson'){
+    var nextL = LESSONS[CFG.lesson.id];
+    if (passed && nextL){ primary = btn('Next lesson →', 'primary', null, '#lesson-' + nextL.id); btn('Try again', '', restart); btn('All lessons', '', null, '#learn'); }
+    else if (passed){ primary = btn('Back to lessons', 'primary', null, '#learn'); btn('Try again', '', restart); }
+    else { primary = btn('Try again', 'primary', restart); btn('All lessons', '', null, '#learn'); }
+  } else { primary = btn('Next test', 'primary', restart); }
+  if (primary) primary.focus({ preventScroll:true });
+}
+
+/* ---------- views ---------- */
+function progressMap(){ return store.get('progress', {}); }
+function renderLearn(){
+  var prog = progressMap();
+  var done = LESSONS.filter(function(l){ return prog[l.id] && prog[l.id].stars > 0; }).length;
+  var next = LESSONS.filter(function(l){ return !(prog[l.id] && prog[l.id].stars > 0); })[0];
+  var bestWpm = 0; LESSONS.forEach(function(l){ if (prog[l.id]) bestWpm = Math.max(bestWpm, prog[l.id].wpm); });
+  viewLearn.innerHTML = '';
+
+  var hero = el('div', 'hero');
+  hero.appendChild(el('h1', '', 'Learn to type, one row at a time'));
+  hero.appendChild(el('p', '', 'Twelve short lessons take you from your first key to full paragraphs. Each one takes a few minutes. Do one a day and there is no rush.'));
+  viewLearn.appendChild(hero);
+
+  var strip = el('div', 'strip');
+  var bar = el('div', 'bar'), fill = el('i'); fill.style.width = (done / LESSONS.length * 100) + '%'; bar.appendChild(fill);
+  strip.appendChild(bar);
+  strip.appendChild(el('span', 'txt', done + ' of ' + LESSONS.length + ' lessons complete' + (bestWpm ? ' · best ' + bestWpm + ' WPM' : '')));
+  viewLearn.appendChild(strip);
+
+  var guide = el('div', 'guide');
+  [['Sit tall', 'Feet flat, back straight, wrists floating just above the keys.'],
+   ['Find home', 'Left fingers on A S D F, right fingers on J K L ;. Thumbs on the space bar.'],
+   ['Eyes up', 'Look at the screen, not your hands. The keyboard guide shows the next key.']].forEach(function(t){
+    var d = el('div'); d.appendChild(el('h3', '', t[0])); d.appendChild(el('p', '', t[1])); guide.appendChild(d);
+  });
+  viewLearn.appendChild(guide);
+
+  STAGES.forEach(function(st, si){
+    viewLearn.appendChild(el('h2', 'stage-h', st.name));
+    viewLearn.appendChild(el('p', 'stage-b', st.blurb));
+    var grid = el('div', 'cards');
+    LESSONS.filter(function(l){ return l.stage === si; }).forEach(function(l){
+      var p = prog[l.id], c = el('a', 'card' + (next && next.id === l.id ? ' next' : ''));
+      c.href = '#lesson-' + l.id;
+      c.addEventListener('click', function(){ if (isTouch) focusCatcher(); });
+      var row = el('div', 'row'); row.appendChild(el('span', 'num', 'Lesson ' + l.id)); row.appendChild(starsEl(p ? p.stars : 0));
+      c.appendChild(row);
+      c.appendChild(el('h3', '', l.title));
+      c.appendChild(el('div', 'keys', l.keys));
+      var goal = l.goal.acc + '% accuracy · ' + l.goal.wpm + ' WPM';
+      c.appendChild(el('div', 'goal', p && p.tries ? 'Best ' + p.wpm + ' WPM · goal ' + goal : 'Goal: ' + goal));
+      if (next && next.id === l.id) c.appendChild(el('span', 'tag', p && p.tries ? 'Keep going' : 'Next up'));
+      grid.appendChild(c);
+    });
+    viewLearn.appendChild(grid);
+  });
+}
+
+function optBtn(parent, label, on, fn){
+  var b = el('button', 'opt', label); b.type = 'button'; b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  b.addEventListener('click', function(e){ fn(); if (e.detail > 0) b.blur(); });
+  parent.appendChild(b); return b;
+}
+function renderHead(){
+  testHead.innerHTML = '';
+  if (CFG.kind === 'lesson'){
+    var l = CFG.lesson, box = el('div', 'lhead');
+    var back = el('a', 'back', '← All lessons'); back.href = '#learn';
+    box.appendChild(back);
+    box.appendChild(el('h1', '', 'Lesson ' + l.id + ': ' + l.title));
+    box.appendChild(el('p', '', l.tip));
+    var pills = el('div', 'pills');
+    pills.appendChild(el('span', 'pill', 'Goal ' + l.goal.acc + '% accuracy'));
+    pills.appendChild(el('span', 'pill', l.goal.wpm + ' WPM'));
+    box.appendChild(pills);
+    testHead.appendChild(box);
+  } else {
+    var bar = el('div', 'optbar');
+    var g1 = el('div', 'grp'), g2 = el('div', 'grp'), g3 = el('div', 'grp');
+    function change(fn){ fn(); savePrefs(); renderHead(); restart(); if (isTouch) focusCatcher(); }
+    optBtn(g1, '@ punctuation', prefs.punct, function(){ change(function(){ prefs.punct = !prefs.punct; }); });
+    optBtn(g1, '# numbers', prefs.nums, function(){ change(function(){ prefs.nums = !prefs.nums; }); });
+    optBtn(g2, 'time', prefs.mode === 'time', function(){ change(function(){ prefs.mode = 'time'; }); });
+    optBtn(g2, 'words', prefs.mode === 'words', function(){ change(function(){ prefs.mode = 'words'; }); });
+    var amounts = prefs.mode === 'time' ? [15, 30, 60, 120] : [10, 25, 50, 100], key = prefs.mode === 'time' ? 'time' : 'words';
+    amounts.forEach(function(n){ optBtn(g3, String(n), prefs[key] === n, function(){ change(function(){ prefs[key] = n; }); }); });
+    bar.appendChild(g1); bar.appendChild(g2); bar.appendChild(g3);
+    testHead.appendChild(bar);
+  }
+  renderSubopts();
+}
+function renderSubopts(){
+  subopts.innerHTML = '';
+  var rb = optBtn(subopts, 'restart', false, function(){ restart(); if (isTouch) focusCatcher(); });
+  rb.removeAttribute('aria-pressed');
+  var kbb = optBtn(subopts, 'keyboard guide', prefs.kb, function(){ prefs.kb = !prefs.kb; savePrefs(); kbwrap.hidden = !prefs.kb; renderSubopts(); });
+  kbb.dataset.k = 'kb';
+  optBtn(subopts, 'stop on mistake', prefs.strict, function(){ prefs.strict = !prefs.strict; if (S) S.strict = prefs.strict; savePrefs(); renderSubopts(); });
+}
+function setFocusState(){
+  var on = isTouch ? document.activeElement === catcher : document.hasFocus();
+  typingEl.classList.toggle('blurred', !on);
+}
+function enterTest(){
+  view = 'test'; viewLearn.hidden = true; viewTest.hidden = false;
+  renderHead(); kbwrap.hidden = !prefs.kb; restart(); setFocusState(); updateKbOpen(); window.scrollTo(0, 0);
+}
+function showLearn(){
+  view = 'learn'; if (S) clearInterval(S.timer);
+  catcher.blur(); document.body.classList.remove('kbopen');
+  viewTest.hidden = true; viewLearn.hidden = false; renderLearn(); window.scrollTo(0, 0);
+}
+function route(){
+  var h = (location.hash || '#learn').slice(1), m = /^lesson-(\d+)$/.exec(h);
+  var onPractice = h === 'practice' || !!m;
+  $('#tabLearn').removeAttribute('aria-current'); $('#tabPractice').removeAttribute('aria-current');
+  if (h === 'practice'){ $('#tabPractice').setAttribute('aria-current', 'page'); CFG = { kind:'practice' }; enterTest(); }
+  else if (m && LESSONS[+m[1] - 1]){ $('#tabLearn').setAttribute('aria-current', 'page'); CFG = { kind:'lesson', lesson:LESSONS[+m[1] - 1] }; enterTest(); }
+  else { $('#tabLearn').setAttribute('aria-current', 'page'); showLearn(); }
+  void onPractice;
+}
+
+/* ---------- input ---------- */
+document.addEventListener('keydown', function(e){
+  if (view !== 'test' || !S || e.isComposing) return;
+  if (e.key === 'Escape'){ e.preventDefault(); restart(); return; }
+  if (!resultsEl.hidden) return;
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  var ae = document.activeElement;
+  if (e.key === ' ' && ae && ae !== catcher && /^(BUTTON|A|INPUT|SELECT)$/.test(ae.tagName)) return;
+  typingEl.classList.remove('blurred');
+  if (e.key === 'Backspace'){ e.preventDefault(); backspace(); }
+  else if (e.key.length === 1){ e.preventDefault(); typeChar(e.key); }
+});
+/* Phones and tablets send characters through an input, not through keydown. */
+var BASE = '​​​​', lastVal = BASE, composing = false;
+function resetCatcher(){
+  catcher.value = BASE; lastVal = BASE;
+  try { catcher.setSelectionRange(BASE.length, BASE.length); } catch (e) {}
+}
+function focusCatcher(){
+  try { catcher.focus({ preventScroll:true }); } catch (e) {}
+  resetCatcher(); setFocusState(); updateKbOpen();
+}
+function updateKbOpen(){
+  var open = isTouch && view === 'test' && document.activeElement === catcher;
+  var was = document.body.classList.contains('kbopen');
+  document.body.classList.toggle('kbopen', open);
+  if (open && !was){ setTimeout(function(){ try { statsEl.scrollIntoView({ block:'start', behavior:'smooth' }); } catch (e) {} }, 300); }
+}
+function handleInput(ev){
+  if (view !== 'test' || !S || !resultsEl.hidden || (ev && /^insertFrom/.test(ev.inputType || ''))){ resetCatcher(); return; }
+  var v = catcher.value, p = 0, max = Math.min(v.length, lastVal.length), i;
+  while (p < max && v.charAt(p) === lastVal.charAt(p)) p++;
+  var removed = lastVal.length - p, added = Array.from(v.slice(p));
+  typingEl.classList.remove('blurred');
+  for (i = 0; i < removed; i++) backspace();
+  added.forEach(function(ch){ if (ch !== '​' && ch !== '\n' && ch !== '\r') typeChar(ch); });
+  lastVal = v;
+  if (!composing) resetCatcher();
+}
+catcher.addEventListener('input', handleInput);
+catcher.addEventListener('compositionstart', function(){ composing = true; });
+catcher.addEventListener('compositionend', function(){ composing = false; handleInput(); });
+catcher.addEventListener('paste', function(e){ e.preventDefault(); });
+catcher.addEventListener('focus', function(){ setFocusState(); updateKbOpen(); });
+catcher.addEventListener('blur', function(){ setTimeout(function(){ setFocusState(); updateKbOpen(); }, 60); });
+window.addEventListener('focus', function(){ if (view === 'test') setFocusState(); });
+window.addEventListener('blur', function(){ if (view === 'test') setFocusState(); });
+$('#focusNote').addEventListener('click', function(){ window.focus(); focusCatcher(); });
+typingEl.addEventListener('click', function(){ focusCatcher(); });
+$('#focusNote').textContent = isTouch ? 'Tap here to start typing' : 'Click here to start typing';
+$('#hintText').textContent = isTouch ? 'Tap the text to bring up the keyboard' : 'Esc restarts with new text';
+resetCatcher();
+window.addEventListener('resize', function(){ if (view === 'test' && S) positionCaret(); });
+window.addEventListener('hashchange', route);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ if (view === 'test' && S) positionCaret(); });
+
+buildKB();
+route();
+})();
+</script>
+
+</body></html>
